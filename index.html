@@ -4,62 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무인카페 36개월 리허설</title>
-<meta name="claude:search" content="무인카페 창업을 36개월 동안 미리 돌려 보는 계산 도구. 후보 동네와 비용 조건을 넣으면 설계 240가지와 위기 20가지 조합의 생존·파산 결과판과 월세·손님 수 경계선을 보여 줍니다. 빨강·노랑·초록 칸으로 된 히트맵과 달별 현금 그래프가 있어요.">
+<meta name="claude:search" content="무인카페 창업을 36개월 동안 미리 돌려 보는 계산 도구. 세 후보 동네에서 설계 240가지와 위기 20가지를 곱한 가게 1만 4,400개를 파산·버팀·회수 색깔 칸으로 한 장에 펼쳐 보여 줍니다. 칸을 누르면 그 가게의 36개월 통장 흐름이 나오고, 월세와 하루 손님 수 지도에서 어디부터 무너지는지 경계선을 볼 수 있어요. 남색 바탕에 분홍·노랑·민트 칸이 빼곡한 데이터 벽 형태예요.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<header class="top">
+<header class="hero">
   <div class="wrap">
-    <div class="brand">Peppinch <span>서브 프로젝트</span></div>
+    <div class="topline">
+      <span class="by">Peppinch 서브 프로젝트</span>
+      <button id="open-drawer" class="btn">조건 고치기</button>
+    </div>
     <h1>무인카페 36개월 리허설</h1>
-    <p class="lede">설계 240가지 × 위기 20가지로 가게 4,800개를 36개월씩 미리 돌려 봅니다. 미래를 맞히는 도구가 아니라, <b>계약 전에 무엇을 확인해야 하는지</b> 알려 주는 연습 도구예요.</p>
+    <p class="finding" id="finding">가게 1만 4,400개를 계산하고 있어요…</p>
+    <p class="sub">세 후보 동네마다 설계 240가지 × 위기 20가지. 칸 하나가 가게 하나이고, 36개월을 버텼는지로 색을 칠했어요.</p>
+    <div class="figures" id="figures"></div>
   </div>
+
+  <section class="wall wrap" aria-label="가게 1만 4,400개 결과판">
+    <div class="wall-bar">
+      <div class="legend">
+        <span><i class="sw bankrupt"></i>파산</span>
+        <span><i class="sw survive"></i>버팀, 설비비는 못 건짐</span>
+        <span><i class="sw payback"></i>설비비까지 회수</span>
+      </div>
+      <div class="seg" role="group" aria-label="가로 순서">
+        <button data-order="group" class="on">가격별로 묶기</button>
+        <button data-order="robust">잘 버틴 순</button>
+      </div>
+    </div>
+    <div class="wall-scroll"><div id="bands"></div></div>
+    <p class="axis-note" id="axis-note"></p>
+    <div id="tip" class="tip" hidden></div>
+  </section>
 </header>
 
 <main class="wrap">
-  <section id="compare" class="compare"></section>
-
-  <nav id="tabs" class="tabs" aria-label="동네 선택"></nav>
-
-  <div class="layout">
-    <aside class="panel" id="inputs">
-      <div class="panel-head">
-        <h2>조건</h2>
-        <button id="reset" class="ghost">기본값으로</button>
-      </div>
-      <p class="hint">숫자를 고치면 바로 다시 계산해요. 고친 값은 이 브라우저에 저장돼요.</p>
-      <div id="form"></div>
-    </aside>
-
-    <section class="board">
-      <div class="board-head">
-        <h2>결과판 <small id="board-sub"></small></h2>
-        <div class="legend">
-          <span><i class="sw bankrupt"></i>파산</span>
-          <span><i class="sw survive"></i>버팀(설비비 못 건짐)</span>
-          <span><i class="sw payback"></i>설비비 회수</span>
-        </div>
-      </div>
-      <p class="hint">한 줄이 설계 하나, 한 칸이 위기 하나예요. 위에서부터 위기를 많이 버틴 순서예요. 칸을 누르면 아래에 36개월 내용이 나와요.</p>
-      <div class="pick" id="pick"></div>
-      <div class="heat-wrap">
-        <div class="heat-cols" id="heat-cols"></div>
-        <canvas id="heat"></canvas>
-        <div id="tip" class="tip" hidden></div>
-      </div>
-
-      <section id="detail" class="detail"></section>
-      <section id="edges" class="edges"></section>
+  <section class="pickbar" id="pick" aria-label="내 설계와 위기 고르기"></section>
+  <div class="split">
+    <section class="card" id="detail"></section>
+    <section class="card" id="edges">
+      <div id="edges-head"></div>
+      <div class="phase-wrap"><canvas id="phase" aria-label="월세와 하루 손님 수에 따른 결과 지도"></canvas></div>
+      <div id="edges-foot"></div>
     </section>
   </div>
-
+  <section class="card" id="flips"></section>
   <section class="notes" id="notes"></section>
 </main>
 
 <footer class="foot wrap">
   <p>Peppinch에서 만든 서브 프로젝트예요. 구글 딥마인드 해커톤 1위작 소식(<a href="https://blog.google/intl/ko-kr/company-news/inside-google/gdm-hackathon-2026-ten-thousand-stores/" rel="noopener">구글 블로그</a>)을 보고 무인카페용으로 비슷하게 재현했어요. 원작과 계산 방식은 다릅니다.</p>
 </footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="조건 고치기" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>조건 고치기</h2>
+    <div><button id="reset" class="btn ghost">기본값으로</button> <button id="close-drawer" class="btn ghost" aria-label="닫기">닫기</button></div>
+  </div>
+  <p class="hint">숫자를 고치면 바로 다시 계산해요. 고친 값은 이 브라우저에만 저장돼요. 노란 "가정" 표시가 붙은 값부터 확인해 보세요.</p>
+  <div class="loc-tabs" id="loc-tabs"></div>
+  <div id="form"></div>
+</aside>
 
 <script src="src/engine.js"></script>
 <script src="src/app.js"></script>

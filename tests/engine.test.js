@@ -146,3 +146,25 @@ test('세 동네 기본값 결과가 저장된 기대값과 같다(기본값을 
   const expected = JSON.parse(fs.readFileSync(path.join(__dirname, 'expected-summary.json'), 'utf8'));
   assert.deepEqual(require('../scripts/summary.js').summarize(), expected);
 });
+
+test('경계선 지도의 칸은 그 월세·손님 수로 한 칸 계산한 결과와 같다', () => {
+  const loc = E.LOCATIONS[2];
+  const d = E.buildDesigns()[17];
+  const cr = E.CRISES[5];
+  const map = E.phaseMap(loc, d, cr, null, 3000000, 120, 12, 8);
+  assert.equal(map.cells.length, 8);
+  assert.equal(map.cells[0].length, 12);
+  for (const [i, j] of [[0, 0], [11, 7], [5, 3], [2, 6]]) {
+    const rent = 3000000 * (i + 0.5) / 12, cups = 120 * (j + 0.5) / 8;
+    const r = E.simulate(E.withDemand(E.withRent(loc, d.size, rent), cups), d, cr);
+    assert.equal(map.cells[j][i], r.status);
+  }
+});
+
+test('가격별 묶음 순서는 240개 설계를 빠짐없이 한 번씩 담는다', () => {
+  const o = E.groupOrder(E.buildDesigns());
+  assert.equal(o.length, 240);
+  assert.equal(new Set(o.map((d) => d.id)).size, 240);
+  assert.equal(o[0].price, 2000);
+  assert.equal(o[239].price, 4000);
+});

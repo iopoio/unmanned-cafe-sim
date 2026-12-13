@@ -377,6 +377,40 @@
     return out;
   }
 
+  /* ---------- 경계선 지도: 월세 × 하루 손님 수 격자 ---------- */
+  // 칸 (i, j)의 월세 = rentMax * (i + 0.5) / nx, 손님 = cupsMax * (j + 0.5) / ny (j=0이 손님 적은 쪽)
+  function phaseMap(loc, design, crisis, costs, rentMax, cupsMax, nx, ny) {
+    var cells = [];
+    for (var j = 0; j < ny; j++) {
+      var row = [];
+      var cups = cupsMax * (j + 0.5) / ny;
+      for (var i = 0; i < nx; i++) {
+        var rent = rentMax * (i + 0.5) / nx;
+        var l = withDemand(withRent(loc, design.size, rent), cups);
+        row.push(simulate(l, design, crisis, costs).status);
+      }
+      cells.push(row);
+    }
+    return { cells: cells, rentMax: rentMax, cupsMax: cupsMax, nx: nx, ny: ny };
+  }
+
+  // 결과판 가로 순서: 가격별로 묶기(가격 → 가게 크기 → 렌탈/구입 → 머신 대수 → 운영 시간 → 메뉴)
+  var ORDER_KEYS = ['price', 'size', 'equipment', 'machines', 'hours', 'menu'];
+  var ORDER_RANK = {
+    size: { small: 0, medium: 1 }, equipment: { rent: 0, buy: 1 },
+    hours: { '24h': 0, '06-24': 1, '07-23': 2 }, menu: { basic: 0, extended: 1 }
+  };
+  function groupOrder(designs) {
+    var val = function (d, k) { return ORDER_RANK[k] ? ORDER_RANK[k][d[k]] : d[k]; };
+    return designs.slice().sort(function (a, b) {
+      for (var i = 0; i < ORDER_KEYS.length; i++) {
+        var k = ORDER_KEYS[i], x = val(a, k) - val(b, k);
+        if (x) return x;
+      }
+      return a.id - b.id;
+    });
+  }
+
   var api = {
     DAYS_PER_MONTH: DAYS_PER_MONTH, MONTHS: MONTHS,
     DEFAULT_COSTS: DEFAULT_COSTS, LOCATIONS: LOCATIONS, PROFILES: PROFILES, HOURS: HOURS,
@@ -384,7 +418,7 @@
     buildDesigns: buildDesigns, describeDesign: describeDesign, capex: capex, cupsPerDay: cupsPerDay,
     hourlyWeights: hourlyWeights, simulate: simulate, buildGrid: buildGrid, compareRows: compareRows,
     rentThreshold: rentThreshold, demandThreshold: demandThreshold, bestDesignFlips: bestDesignFlips,
-    withRent: withRent, withDemand: withDemand, won: won
+    withRent: withRent, withDemand: withDemand, won: won, phaseMap: phaseMap, groupOrder: groupOrder
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CafeEngine = api;
