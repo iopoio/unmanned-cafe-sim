@@ -21,6 +21,7 @@
     interiorMedium: 18000000,     // 인테리어, 중간 가게(약 10평, 좌석 있음)
     openingEtc: 3000000,          // 간판·개업 준비
     extendedMenuEquip: 1500000,   // 메뉴 넓힘(우유·에이드)용 추가 장비
+    unmannedRatio: 0.5,           // 무인카페 매출 ÷ 근처 일반 카페 매출(가장 중요한 가정)
     costPerCup: 750,              // 잔당 원가(원두·컵·뚜껑·시럽)
     extendedMenuCostUp: 0.15,     // 메뉴 넓히면 잔당 원가 +15%
     extendedMenuDemandUp: 0.12,   // 메뉴 넓히면 손님 +12%
@@ -51,33 +52,48 @@
   /* ---------- 시간대별 손님 비율(동네 성격별) ---------- */
   var PROFILES = {
     station: [1, 0.6, 0.4, 0.3, 0.3, 0.6, 2, 5, 8, 6, 4, 4, 5, 6, 5, 4, 4, 5, 6, 6, 5, 4, 3, 2],
-    exhibition: [0.6, 0.3, 0.2, 0.2, 0.2, 0.4, 1, 3, 6, 8, 8, 7, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1.5, 1, 0.8]
+    exhibition: [0.6, 0.3, 0.2, 0.2, 0.2, 0.4, 1, 3, 6, 8, 8, 7, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1.5, 1, 0.8],
+    // 2025년 커피-음료 결제 건수의 시간대 비율(%)을 구간 안에서 고르게 나눔. 일반 카페라 밤 손님은 적게 잡힘.
+    omokCafe: fromBands([1.1, 23.3, 33.1, 21.8, 16.5, 4.1]),
+    magokCafe: fromBands([0.2, 18.1, 36.5, 23.1, 18.8, 3.3]),
+    banghwaCafe: fromBands([0, 19.1, 34.1, 25.7, 18.9, 2.1])
   };
 
-  /* ---------- 세 후보 동네(모두 가정, 화면에서 고침) ---------- */
+  /* ---------- 세 후보 동네(출처와 계산은 README) ----------
+   * cafeDailySales: 근처 일반 카페 1곳의 하루 매출(원). 2025년 1~4분기 서울시 상권분석서비스
+   *                 커피-음료 추정매출 합계 ÷ (분기별 점포 수 × 일수).
+   * rent: 한국부동산원 2026년 3분기 1층 ㎡당 월세 × 20㎡(작은 가게) / 33㎡(중간 가게). 관리비·부가세 별도.
+   * deposit: 2026년 12월 당근부동산 매물에서 본 값. */
   var LOCATIONS = [
     {
       id: 'omok', name: '오목교~양평역 사이', region: '서울 영등포·양천 쪽',
-      baseDailyCups: 65, profile: 'station',
-      rent: { small: 1300000, medium: 2100000 },
-      deposit: { small: 20000000, medium: 30000000 },
-      note: '역 사이 주거·상가 섞인 동네. 손님은 많지만 월세도 높음. 서울 상권 매출 자료가 있는 동네라 나중에 실제 숫자로 바꿀 수 있음.'
+      cafeDailySales: 223000, profile: 'omokCafe',
+      rent: { small: 840000, medium: 1390000 },
+      deposit: { small: 10000000, medium: 20000000 },
+      note: '오목교역·양평역·양평역 2번 상권의 카페 52곳 자료. 카페 1곳이 하루 35.6건, 22만 3천 원을 팔아요(2025년). 이 상권들을 지나는 사람은 하루 약 2만 6,600명, 카페 전체 결제는 통행량의 7.1%예요.'
     },
     {
       id: 'kintex', name: '킨텍스 쪽', region: '경기 고양',
-      baseDailyCups: 50, profile: 'exhibition',
-      rent: { small: 900000, medium: 1400000 },
-      deposit: { small: 15000000, medium: 20000000 },
-      note: '전시·사무실 손님이 낮에 몰림. 전시 일정에 따라 들쭉날쭉할 수 있음.'
+      cafeDailySales: 108000, profile: 'magokCafe',
+      rent: { small: 550000, medium: 920000 },
+      deposit: { small: 15000000, medium: 15000000 },
+      note: '카페 매출은 킨텍스가 아니라 서울 마곡(발산역) 상권 143곳의 값을 빌렸어요. 전시장과 사무실이 함께 있는 새 동네라 골랐지만, 킨텍스 실제 매출과 다를 수 있어요.'
     },
     {
       id: 'geomam', name: '검암 쪽', region: '인천 서구',
-      baseDailyCups: 45, profile: 'station',
-      rent: { small: 700000, medium: 1100000 },
-      deposit: { small: 10000000, medium: 15000000 },
-      note: '역세권 주거 동네. 월세는 낮지만 손님 수도 적을 것으로 가정.'
+      cafeDailySales: 119000, profile: 'banghwaCafe',
+      rent: { small: 410000, medium: 680000 },
+      deposit: { small: 5000000, medium: 10000000 },
+      note: '카페 매출은 검암이 아니라 서울 방화동 일대 6개 상권 61곳의 값을 빌렸어요. 서울 서쪽 끝의 역세권 주거 동네라 골랐지만, 검암 실제 매출과 다를 수 있어요.'
     }
   ];
+
+  // 동네 하루 손님(기준 가격 잔 수). baseDailyCups를 직접 준 동네는 그 값을 그대로 씀.
+  function baseCups(loc, costs) {
+    if (loc.baseDailyCups != null) return loc.baseDailyCups;
+    var c = Object.assign({}, DEFAULT_COSTS, costs || {});
+    return loc.cafeDailySales * c.unmannedRatio / c.refPrice;
+  }
 
   /* ---------- 설계 대안: 6가지 선택의 조합 = 240개 ---------- */
   var HOURS = {
@@ -93,6 +109,13 @@
     size: ['small', 'medium'],
     menu: ['basic', 'extended']
   };
+
+  // 0~6, 6~11, 11~14, 14~17, 17~21, 21~24시 비율 → 24시간 비율
+  function fromBands(s) {
+    var out = [];
+    [6, 5, 3, 3, 4, 3].forEach(function (n, i) { for (var h = 0; h < n; h++) out.push(s[i] / n); });
+    return out;
+  }
 
   function range(a, b) { var r = []; for (var i = a; i < b; i++) r.push(i); return r; }
 
@@ -192,6 +215,7 @@
   function simulate(loc, design, crisis, costs) {
     var c = Object.assign({}, DEFAULT_COSTS, costs || {});
     var weights = hourlyWeights(loc.profile, loc.hourly);
+    var base = baseCups(loc, c);
     var openHours = HOURS[design.hours].open;
     var nightOpen = design.hours === '24h';
     var rent0 = loc.rent[design.size];
@@ -230,7 +254,7 @@
         }
       });
 
-      var demand = loc.baseDailyCups * dMult;
+      var demand = base * dMult;
       var normal = cupsPerDay(demand, weights, openHours, design.machines, c);
       var cups = normal.served * DAYS_PER_MONTH;
       var lostQueue = normal.lostToQueue * DAYS_PER_MONTH;
@@ -415,7 +439,7 @@
     DAYS_PER_MONTH: DAYS_PER_MONTH, MONTHS: MONTHS,
     DEFAULT_COSTS: DEFAULT_COSTS, LOCATIONS: LOCATIONS, PROFILES: PROFILES, HOURS: HOURS,
     CHOICES: CHOICES, CRISES: CRISES,
-    buildDesigns: buildDesigns, describeDesign: describeDesign, capex: capex, cupsPerDay: cupsPerDay,
+    baseCups: baseCups, buildDesigns: buildDesigns, describeDesign: describeDesign, capex: capex, cupsPerDay: cupsPerDay,
     hourlyWeights: hourlyWeights, simulate: simulate, buildGrid: buildGrid, compareRows: compareRows,
     rentThreshold: rentThreshold, demandThreshold: demandThreshold, bestDesignFlips: bestDesignFlips,
     withRent: withRent, withDemand: withDemand, won: won, phaseMap: phaseMap, groupOrder: groupOrder

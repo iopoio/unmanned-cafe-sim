@@ -2,20 +2,23 @@
 (function () {
   'use strict';
   var E = window.CafeEngine;
-  var STORE_KEY = 'unmanned-cafe-sim:v1';
+  var STORE_KEY = 'unmanned-cafe-sim:v2';
   var ROW_H = 7;
   var C = { bankrupt: '#ff5c8a', survive: '#f6c453', payback: '#46d6a6', line: '#1f4a73', sub: '#9fbad3', ink: '#f4f8fc', sky: '#8fd3ff', panel: '#113457' };
   var STATUS_TXT = { bankrupt: '파산', survive: '버팀', payback: '회수' };
 
   /* ---------- 입력 칸 설명: 출처가 있으면 '조사', 없으면 '가정' ---------- */
   var LOC_FIELDS = [
-    { key: 'baseDailyCups', label: '하루 손님 수(2,500원 기준, 잔)', src: null, note: '동네별 실제 매출 자료를 아직 못 넣어 가정한 값. 근처 무인카페 앞에서 하루 세어 보면 가장 정확해요.' },
-    { key: 'rent.small', label: '월세, 작은 가게(약 6평)', unit: '원', src: null, note: '근처 1층 상가 매물로 확인할 것. 참고로 소규모 상가 1층 전국 평균은 ㎡당 2만 6백 원(한국부동산원, 2026년 2분기).' },
-    { key: 'deposit.small', label: '보증금, 작은 가게', unit: '원', src: null },
-    { key: 'rent.medium', label: '월세, 중간 가게(약 10평)', unit: '원', src: null },
-    { key: 'deposit.medium', label: '보증금, 중간 가게', unit: '원', src: null }
+    { key: 'cafeDailySales', label: '근처 일반 카페 1곳의 하루 매출', unit: '원', src: { omok: '서울시 상권분석서비스 커피-음료 추정매출 ÷ 점포 수, 2025년' }, note: { kintex: '킨텍스 자료를 못 받아 서울 마곡 상권 값을 빌림.', geomam: '인천 자료가 없어 서울 방화동 일대 값을 빌림.' } },
+    { key: 'rent.small', label: '월세, 작은 가게(20㎡, 약 6평)', unit: '원', src: { omok: '한국부동산원 2026년 3분기 1층 ㎡당 월세 × 20㎡. 목동·당산역 소규모 상가 4만 2천 원', kintex: '한국부동산원 2026년 3분기 1층 ㎡당 월세 × 20㎡. 일산라페스타 집합 상가 2만 7,700원', geomam: '한국부동산원 2026년 3분기 1층 ㎡당 월세 × 20㎡. 인천서구청·검단사거리 소규모 상가 평균 2만 600원' }, note: '관리비·부가세는 빠져 있어요.' },
+    { key: 'deposit.small', label: '보증금, 작은 가게', unit: '원', src: null, note: '2026년 12월 당근부동산 근처 매물 몇 건을 보고 정한 값.' },
+    { key: 'rent.medium', label: '월세, 중간 가게(33㎡, 약 10평)', unit: '원', src: '작은 가게와 같은 ㎡당 월세 × 33㎡' },
+    { key: 'deposit.medium', label: '보증금, 중간 가게', unit: '원', src: null, note: '2026년 12월 당근부동산 근처 매물 몇 건을 보고 정한 값.' }
   ];
   var COST_GROUPS = [
+    { title: '손님 수를 정하는 가정', fields: [
+      { key: 'unmannedRatio', label: '무인카페 매출은 일반 카페의 몇 %?', unit: '%', pct: true, src: null, note: '결과를 가장 크게 바꾸는 값이에요. 공식 통계가 없어요. 머신 업체 글은 많은 무인카페가 하루 10만~15만 원을 판다고 하고, 오목교~양평역 카페 평균의 45~67%예요.' }
+    ] },
     { title: '자금', fields: [
       { key: 'capital', label: '자기 자금(보증금·설비·버팀 자금)', unit: '원', src: null, note: '이 돈이 바닥나면 파산으로 봐요.' }
     ] },
@@ -122,6 +125,7 @@
       cupsSurvive: E.demandThreshold(L, b, none, state.costs), cupsPayback: E.demandThreshold(L, b, none, state.costs, 'payback')
     };
   }
+  function cupsOf(L) { return Math.round(E.baseCups(L, state.costs)); }
   function fmtN(n) { return n.toLocaleString('ko-KR'); }
 
   function renderFinding(sums) {
@@ -131,7 +135,7 @@
     var single = state._crisisCounts.filter(function (x) { return x.ci >= 1 && x.ci <= 11; }).sort(function (a, b) { return b.n - a.n; })[0];
     var bestPay = sums.map(function (s, i) { return { L: state.locs[i], p: s.n.payback }; }).sort(function (a, b) { return b.p - a.p; })[0];
     var share = Math.round(tot.bankrupt / all * 100);
-    $('finding').innerHTML = '가게 ' + fmtN(all) + '개를 36개월씩 돌려 보니 <b>' + share + '%가 파산</b>했고, 설비비까지 건진 곳은 <em>' + fmtN(tot.payback) + '개</em>뿐이었어요. ' +
+    $('finding').innerHTML = '가게 ' + fmtN(all) + '개를 36개월씩 돌려 보니 <b>' + share + '%가 파산</b>했고, 설비비까지 건진 곳은 ' + (tot.payback ? '<em>' + fmtN(tot.payback) + '개</em>였어요. ' : '<em>한 곳도 없었어요</em>. ') +
       (bestPay.p > 0 ? '회수는 대부분 ' + esc(bestPay.L.name) + '에서 나왔고, ' : '') + '가장 많은 가게를 쓰러뜨린 위기는 ' + esc(E.CRISES[single.ci].name) + '이에요.';
   }
 
@@ -165,7 +169,7 @@
         '<div class="big"><b>' + alive + '%</b><span>버팀 · 회수 ' + fmtN(s.n.payback) + '개</span></div>' +
         '<div class="stack"><i class="bankrupt" style="width:' + pct('bankrupt') + '%"></i><i class="survive" style="width:' + pct('survive') + '%"></i><i class="payback" style="width:' + pct('payback') + '%"></i></div>' +
         gauge('월세(작은 가게)', L.rent.small, man(L.rent.small), s.rentSurvive, s.rentPayback, 'rent') +
-        gauge('하루 손님', L.baseDailyCups, L.baseDailyCups + '잔 가정', s.cupsSurvive, s.cupsPayback, 'cups') +
+        gauge('하루 손님', cupsOf(L), cupsOf(L) + '잔 추정', s.cupsSurvive, s.cupsPayback, 'cups') +
         '</button>';
     }).join('');
   }
@@ -376,11 +380,11 @@
     $('edges-foot').innerHTML = '<div class="edge-lines">' +
       '<div><span>파산 안 하는 월세</span><b>' + fmtRent(rs) + '</b><span>지금 ' + man(rent) + '</span></div>' +
       '<div><span>설비비 회수하는 월세</span><b>' + fmtRent(rp) + '</b><span>36개월 안에</span></div>' +
-      '<div><span>파산 안 하는 손님 수</span><b>' + fmtCups(cs) + '</b><span>지금 ' + L.baseDailyCups + '잔(2,500원 기준)</span></div>' +
+      '<div><span>파산 안 하는 손님 수</span><b>' + fmtCups(cs) + '</b><span>지금 ' + cupsOf(L) + '잔(2,500원 기준)</span></div>' +
       '<div><span>설비비 회수하는 손님 수</span><b>' + fmtCups(cp) + '</b><span>36개월 안에</span></div></div>';
     var rentMax = Math.max(3000000, Math.ceil(rent * 2 / 500000) * 500000);
-    var cupsMax = Math.max(120, Math.ceil(L.baseDailyCups * 2 / 20) * 20);
-    phaseCache = { map: E.phaseMap(L, d, cr, state.costs, rentMax, cupsMax, 56, 36), rent: rent, cups: L.baseDailyCups };
+    var cupsMax = Math.max(120, Math.ceil(cupsOf(L) * 2 / 20) * 20);
+    phaseCache = { map: E.phaseMap(L, d, cr, state.costs, rentMax, cupsMax, 56, 36), rent: rent, cups: E.baseCups(L, state.costs) };
     renderPhase();
   }
   function renderPhase() {
@@ -422,7 +426,7 @@
   /* ---------- 손님 수에 따라 1등 설계가 바뀌는 지점 ---------- */
   function renderFlips() {
     var L = loc();
-    var flips = E.bestDesignFlips(L, state.costs, 20, 150, 5, designs);
+    var flips = E.bestDesignFlips(L, state.costs, 10, 150, 5, designs);
     $('flips').innerHTML = '<h2>손님이 몇 명이면 어떤 설계가 1등인가</h2><div class="dsub">' + esc(L.name) + ', 위기 없음, 36개월 손익(설비비 뺀 값) 기준이에요. 손님 수가 늘면서 1등이 바뀌는 지점만 적었어요.</div><ol class="steps">' +
       flips.map(function (f) {
         return '<li><b>하루 ' + f.fromCups + '잔부터</b><div>' + (f.design ? esc(E.describeDesign(f.design)) + '<br><small>36개월 손익 ' + man(f.profit36) + '</small>' : '모든 설계가 파산해요') + '</div></li>';
@@ -432,6 +436,8 @@
   /* ---------- 조건 서랍 ---------- */
   function fieldHtml(f, value, defVal, scope) {
     var shown = f.pct ? +(value * 100).toFixed(2) : value;
+    var pick = function (v) { return v && typeof v === 'object' ? v[state.locId] : v; };
+    f = Object.assign({}, f, { src: pick(f.src), note: pick(f.note) });
     var badge = f.src ? '<span class="badge found">조사</span>' + esc(f.src) + (f.note ? ' ' + esc(f.note) : '') : '<span class="badge assume">가정</span>' + (f.note ? esc(f.note) : '확인해서 고칠 값');
     return '<div class="field"><label for="f-' + f.key + '">' + esc(f.label) + (f.unit ? ' <small>(' + f.unit + ')</small>' : '') + '</label>' +
       '<input id="f-' + f.key + '" data-scope="' + scope + '" data-key="' + f.key + '" data-pct="' + (f.pct ? 1 : 0) + '" type="number" inputmode="decimal" step="any" value="' + shown + '" class="' + (value !== defVal ? 'changed' : '') + '">' +
@@ -443,9 +449,10 @@
     var h = '<details open><summary>' + esc(L.name) + ' 동네 가정</summary><div class="locnote">' + esc(L.note) + '</div>';
     LOC_FIELDS.forEach(function (f) { h += fieldHtml(f, getPath(L, f.key), getPath(D, f.key), 'loc'); });
     h += '<div class="field"><label for="f-profile">손님 몰리는 시간</label><select id="f-profile" data-scope="loc" data-key="profile">' +
-      '<option value="station"' + (L.profile === 'station' ? ' selected' : '') + '>출퇴근(역 주변)</option>' +
-      '<option value="exhibition"' + (L.profile === 'exhibition' ? ' selected' : '') + '>낮 시간(전시·사무실)</option></select>' +
-      '<div class="src"><span class="badge assume">가정</span>시간대별 손님 비율</div></div></details>';
+      [['omokCafe', '오목교~양평역 카페(2025년 자료)'], ['magokCafe', '마곡 카페(2025년 자료)'], ['banghwaCafe', '방화동 카페(2025년 자료)'], ['station', '출퇴근(가정)'], ['exhibition', '낮 시간(가정)']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (L.profile === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select>' +
+      '<div class="src"><span class="badge found">조사</span>서울시 상권분석서비스의 시간대별 카페 결제 건수. 일반 카페 자료라 밤 손님이 실제 24시간 무인카페보다 적게 잡혀요.</div></div></details>';
     COST_GROUPS.forEach(function (g, gi) {
       h += '<details' + (gi < 2 ? ' open' : '') + '><summary>' + g.title + ' <small style="color:#9fbad3;font-weight:400">(세 동네 공통)</small></summary>';
       g.fields.forEach(function (f) { h += fieldHtml(f, state.costs[f.key], defaults.costs[f.key], 'cost'); });
@@ -491,22 +498,27 @@
     $('notes').innerHTML =
       '<div><h2>읽기 전에</h2><ul>' +
       '<li><b>예측이 아니에요.</b> 계약 전에 어떤 숫자를 꼭 확인해야 하는지 찾는 연습 도구예요.</li>' +
-      '<li><b>세 동네 손님 수와 월세는 아직 가정이에요.</b> 서울 상권분석서비스 추정매출, 경기도 카드 소비 데이터, 소상공인 상가정보는 위치만 확인했고 아직 넣지 못했어요. 인천은 업종별 매출 공개 자료를 못 찾았어요.</li>' +
+      '<li><b>가장 큰 가정은 무인카페 비율이에요.</b> 근처 일반 카페 매출의 ' + Math.round(state.costs.unmannedRatio * 100) + '%를 판다고 봤어요. 공식 통계가 없으니 조건 고치기에서 바꿔 보세요.</li>' +
+      '<li><b>킨텍스와 검암의 카페 매출은 빌린 값이에요.</b> 킨텍스는 서울 마곡, 검암은 서울 방화동 일대 카페 자료를 썼어요. 오목교~양평역만 그 동네 자료예요.</li>' +
+      '<li><b>월세는 상권 평균이에요.</b> 킨텍스 근처 1층 매물은 ㎡당 1만~5만 8천 원으로 차이가 커요.</li>' +
       '<li><b>빠진 것:</b> 내 인건비(청소를 직접 하면 시간), 소득세, 대출 이자, 장비 중고값, 권리금, 보증금 못 돌려받을 위험.</li>' +
       '<li><b>파산</b>은 통장 잔고가 0 밑으로 내려간 것, <b>버팀</b>은 파산은 안 했지만 설비비를 못 건진 것, <b>회수</b>는 설비비까지 건진 것이에요. 보증금은 끝나면 돌려받는다고 봐요.</li>' +
       '</ul></div><div><h2>숫자 출처</h2><ul>' +
       '<li>머신·키오스크·설비·인테리어 범위: 2025년 무인카페 창업비용 정리 글(블로그)</li>' +
       '<li>렌탈료 월 50만 원대, 원재료 비율 25~35%: 커피 머신 판매 업체 글(업체 글이라 낙관적일 수 있음)</li>' +
       '<li>원재료 26~38%, 하루 10만 원은 약 45잔, 월세는 매출 20% 이하 권장: 무인카페 장비 업체(무인카페연구소) 글</li>' +
-      '<li>소규모 상가 1층 전국 평균 임대료 ㎡당 2만 6백 원(2026년 2분기): 한국부동산원 상업용부동산 임대동향 요약</li>' +
+      '<li>카페 매출·점포 수·통행량: <a href="https://data.seoul.go.kr/dataList/OA-15572/S/1/datasetView.do" rel="noopener">서울시 상권분석서비스</a>(서울신용보증재단), 2025년 1~4분기</li>' +
+      '<li>월세: <a href="https://www.reb.or.kr/r-one/portal/bbs/rpt/searchBulletinPage.do" rel="noopener">한국부동산원 상업용부동산 임대동향조사</a>, 2026년 3분기 1층 임대료</li>' +
+      '<li>보증금과 월세 확인: 당근부동산 매물, 2026년 12월</li>' +
+      '<li>무인카페 하루 매출 10만~15만 원: <a href="https://blog.hansungshowcase.kr/unmanned-cafe-revenue-reality" rel="noopener">매장 장비 업체 글</a>(업체 글이라 낙관적일 수 있음)</li>' +
       '<li>무인점포 약 1만 2천 곳, 무인점포 절도 2025년 1만 건 넘음: 서울경제TV 2026년 1월 보도</li>' +
       '<li>계산식은 저장소의 src/engine.js, 계산 테스트는 tests/ 폴더에 있어요.</li></ul></div>';
   }
 
-  function renderAll() { renderFigures(); renderBands(); renderPick(); renderDetail(); renderEdges(); renderFlips(); }
+  function renderAll() { renderNotes(); renderFigures(); renderBands(); renderPick(); renderDetail(); renderEdges(); renderFlips(); }
 
   document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x.dataset.order === state.order); });
-  renderForm(); renderNotes(); recompute();
+  renderForm(); recompute();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderPhase(); });
   window.__cafe = { state: state, grids: grids };
 })();

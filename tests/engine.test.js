@@ -26,6 +26,22 @@ const LOC = {
 };
 const BASE = { id: 0, machines: 1, hours: '24h', price: 2500, equipment: 'rent', size: 'small', menu: 'basic' };
 
+test('동네 하루 손님 = 근처 카페 하루 매출 × 무인카페 비율 ÷ 기준 가격', () => {
+  assert.equal(E.baseCups({ cafeDailySales: 200000 }, { unmannedRatio: 0.5, refPrice: 2500 }), 40);
+  assert.equal(E.baseCups({ cafeDailySales: 200000, baseDailyCups: 12 }, { unmannedRatio: 0.5 }), 12); // 직접 넣은 값 우선
+  const loc = { ...LOC, cafeDailySales: 240000 }; delete loc.baseDailyCups;
+  const r = E.simulate(loc, BASE, NONE, { ...SIMPLE, unmannedRatio: 0.5 });
+  assert.ok(Math.abs(r.months[0].cupsPerDay - 48) < 1e-9);
+});
+
+test('시간대 구간 비율을 24시간으로 나눠도 구간 합은 그대로다', () => {
+  const p = E.PROFILES.omokCafe;
+  const sum = (a, b) => p.slice(a, b).reduce((x, y) => x + y, 0);
+  assert.equal(p.length, 24);
+  assert.ok(Math.abs(sum(6, 11) - 23.3) < 1e-9);
+  assert.ok(Math.abs(sum(17, 21) - 16.5) < 1e-9);
+});
+
 test('월 매출·원가·고정비·순이익을 손계산과 같게 낸다', () => {
   const r = E.simulate(LOC, BASE, NONE, SIMPLE);
   const m1 = r.months[0];

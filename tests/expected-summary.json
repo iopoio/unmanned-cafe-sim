@@ -2,84 +2,108 @@
   {
     "location": "omok",
     "cells": {
-      "bankrupt": 3257,
-      "survive": 1221,
-      "payback": 322
-    },
-    "bestDesign": "머신 1대 · 24시간 · 2,500원 · 머신 구입 · 작은 가게(테이크아웃) · 우유·에이드까지",
-    "bestSurvived": 20,
-    "baseDesign": {
-      "status": "payback",
-      "paybackMonth": 30,
-      "avgNet": 548880
-    },
-    "baseRentSurvive": 2200000,
-    "baseRentPayback": 1370000,
-    "baseCupsSurvive": 47,
-    "baseCupsPayback": 64,
-    "baseWorstCrisis": [
-      "franchise+beans@35",
-      "franchise+lowCost@30",
-      "worst@26"
-    ],
-    "crisisMostBankrupt": [
-      "franchise",
-      "lowCost",
-      "slowStart"
-    ]
-  },
-  {
-    "location": "kintex",
-    "cells": {
-      "bankrupt": 2869,
-      "survive": 1904,
-      "payback": 27
+      "bankrupt": 3114,
+      "survive": 1686,
+      "payback": 0
     },
     "bestDesign": "머신 1대 · 새벽 닫음(6시~24시) · 3,000원 · 머신 구입 · 작은 가게(테이크아웃) · 우유·에이드까지",
     "bestSurvived": 20,
     "baseDesign": {
       "status": "survive",
       "paybackMonth": null,
-      "avgNet": 203754
+      "avgNet": -4492
     },
-    "baseRentSurvive": 1590000,
-    "baseRentPayback": 620000,
-    "baseCupsSurvive": 36,
-    "baseCupsPayback": 56,
+    "baseRentSurvive": 1460000,
+    "baseRentPayback": 350000,
+    "baseCupsSurvive": 32,
+    "baseCupsPayback": 55,
     "baseWorstCrisis": [
-      "franchise+beans@35",
-      "franchise+lowCost@33",
-      "worst@30"
+      "franchise+beans@36",
+      "franchise+lowCost@34",
+      "worst@32"
     ],
     "crisisMostBankrupt": [
       "franchise",
-      "beans",
-      "lowCost"
+      "cleaning",
+      "beans"
+    ]
+  },
+  {
+    "location": "kintex",
+    "cells": {
+      "bankrupt": 4800,
+      "survive": 0,
+      "payback": 0
+    },
+    "bestDesign": "머신 1대 · 새벽 닫음(6시~24시) · 2,500원 · 머신 구입 · 작은 가게(테이크아웃) · 커피만",
+    "bestSurvived": 0,
+    "baseDesign": {
+      "status": "bankrupt",
+      "paybackMonth": null,
+      "avgNet": -857018
+    },
+    "baseRentSurvive": 180000,
+    "baseRentPayback": null,
+    "baseCupsSurvive": 29,
+    "baseCupsPayback": 49,
+    "baseWorstCrisis": [
+      "none@21",
+      "breakdown@21",
+      "franchise@18",
+      "theft@18",
+      "cleaning@20",
+      "beans@19",
+      "weather@20",
+      "rentUp@21",
+      "elec@21",
+      "slowStart@19",
+      "lowCost@18",
+      "construction@19",
+      "breakdown+theft@17",
+      "franchise+beans@16",
+      "weather+cleaning@19",
+      "franchise+rentUp@18",
+      "slowStart+breakdown@19",
+      "beans+elec@18",
+      "franchise+lowCost@16",
+      "worst@16"
+    ],
+    "crisisMostBankrupt": [
+      "breakdown",
+      "franchise",
+      "theft"
     ]
   },
   {
     "location": "geomam",
     "cells": {
-      "bankrupt": 2018,
-      "survive": 2777,
-      "payback": 5
+      "bankrupt": 3403,
+      "survive": 1397,
+      "payback": 0
     },
-    "bestDesign": "머신 1대 · 24시간 · 2,500원 · 머신 구입 · 작은 가게(테이크아웃) · 우유·에이드까지",
+    "bestDesign": "머신 1대 · 새벽 닫음(6시~24시) · 3,000원 · 머신 구입 · 작은 가게(테이크아웃) · 우유·에이드까지",
     "bestSurvived": 20,
     "baseDesign": {
       "status": "survive",
       "paybackMonth": null,
-      "avgNet": 155378
+      "avgNet": -607733
     },
-    "baseRentSurvive": 1480000,
-    "baseRentPayback": 370000,
-    "baseCupsSurvive": 30,
-    "baseCupsPayback": 52,
-    "baseWorstCrisis": [],
+    "baseRentSurvive": 570000,
+    "baseRentPayback": null,
+    "baseCupsSurvive": 21,
+    "baseCupsPayback": 46,
+    "baseWorstCrisis": [
+      "franchise@34",
+      "lowCost@36",
+      "franchise+beans@30",
+      "franchise+rentUp@33",
+      "franchise+lowCost@29",
+      "worst@28"
+    ],
     "crisisMostBankrupt": [
       "franchise",
       "lowCost",
-      "beans"
+      "theft"
     ]
   }
 ]
