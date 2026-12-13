@@ -1,0 +1,9 @@
+{
+  "name": "unmanned-cafe-sim",
+  "private": true,
+  "description": "무인카페 36개월 리허설 (Peppinch 서브 프로젝트)",
+  "scripts": {
+    "test": "node --test",
+    "summary": "node scripts/summary.js"
+  }
+}
